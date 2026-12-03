@@ -312,10 +312,10 @@ a{color:inherit;text-decoration:none}
 .portrait .now{margin-top:0}
 .now .lbl{font-size:11px;letter-spacing:.32em;color:var(--acc);text-transform:uppercase;display:flex;align-items:center;gap:10px;transition:color 1s}
 .eq{display:inline-flex;gap:2px;height:12px;align-items:flex-end}
-.eq i{width:3px;background:var(--acc);height:3px;border-radius:1px;transition:background 1s}
+.eq i{width:3px;background:var(--acc);height:12px;border-radius:1px;transition:background 1s;transform-origin:50% 100%;transform:scaleY(.25)}
 .playing-st .eq i{animation:eq .9s ease-in-out infinite alternate}
 .eq i:nth-child(2){animation-delay:-.3s!important}.eq i:nth-child(3){animation-delay:-.6s!important}.eq i:nth-child(4){animation-delay:-.15s!important}
-@keyframes eq{0%{height:3px}50%{height:12px}100%{height:5px}}
+@keyframes eq{0%{transform:scaleY(.25)}50%{transform:scaleY(1)}100%{transform:scaleY(.42)}}
 .ttl-wrap{position:relative;height:52px;overflow:hidden;margin-top:8px}
 .ttl{position:absolute;left:0;right:0;top:0;font-family:'Fraunces',serif;font-weight:500;font-size:38px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .5s}
@@ -369,6 +369,7 @@ a{color:inherit;text-decoration:none}
 .about{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(6,5,4,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   opacity:0;pointer-events:none;transition:opacity .45s}
 .about.on{opacity:1;pointer-events:auto}
+.about.gone{display:none}
 .ab-card{width:min(560px,92vw);max-height:90vh;overflow:auto;padding:34px 34px 28px;border-radius:26px;position:relative;text-align:center;
   background:linear-gradient(160deg,#1d1815,#100d0b);border:1px solid rgba(255,255,255,.09);box-shadow:0 40px 90px rgba(0,0,0,.6);
   transform:translateY(30px) scale(.96);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
@@ -391,6 +392,10 @@ a{color:inherit;text-decoration:none}
 .portrait .keys{display:none}
 @media (prefers-reduced-motion:reduce){.bg-img,.beam,.grain{animation:none}}
 .low .grain,.low .beam{display:none}
+.low.ready .word i,.low .ready .word i{animation:wmIn 1.3s cubic-bezier(.2,.8,.2,1) .15s forwards}
+.low .crate{perspective:none}
+.low .s-cover{transition:none;box-shadow:0 12px 24px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08)}
+.low .about{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(6,5,4,.9)}
 .low .now{box-shadow:0 14px 30px rgba(0,0,0,.35)}
 </style>
 </head>
@@ -530,7 +535,7 @@ a{color:inherit;text-decoration:none}
   <div class="hint" id="hint" data-t="hint"></div>
   <div class="keys" data-t="keys"></div>
 </div>
-<div class="about" id="about">
+<div class="about gone" id="about">
   <div class="ab-card">
     <button class="ab-x" id="abX" aria-label="close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="ab-logo"></div>
@@ -792,7 +797,12 @@ function ensureLabel(i){const l=sleeves[i]&&sleeves[i].querySelector('.s-disc .l
 function layoutCrate(){
   sleeves.forEach((el,i)=>{
     const d=i-S.focus; let t,z,o=1,b=1;
-    if(d===0){ t='translate3d(0,0,0)'; z=100; }
+    if(LOW){ // flat 2D stack on phones: no 3D layers
+      if(d===0){ t='translate(0,0)'; z=100; }
+      else if(d>0){ const dd=Math.min(d,5); t=`translate(0,${-dd*16}px) scale(${1-dd*.045})`; z=100-d; o=d>4?0:1; b=Math.max(.35,1-d*.14); }
+      else { const dd=-d; t=`translate(0,${dd*6+150}px) scaleY(.22)`; z=110-dd; o=dd>2?0:1; b=.45; }
+    }
+    else if(d===0){ t='translate3d(0,0,0)'; z=100; }
     else if(d>0){ const dd=Math.min(d,7); t=`translate3d(0,${-dd*13}px,${-dd*52}px)`; z=100-d; o=d>6?0:1; b=Math.max(.3,1-d*.12); }
     else { const dd=-d; t=`translate3d(0,${dd*5+6}px,${dd*3}px) rotateX(-${Math.min(86,72+dd*3)}deg)`; z=110-dd; o=dd>4?0:1; b=.5; }
     el.style.transform=t; el.style.zIndex=z; el.style.opacity=o; el.style.visibility=o?'visible':'hidden'; el.style.pointerEvents=o?'auto':'none';
@@ -866,12 +876,14 @@ const sfx=(()=>{
 addEventListener('pointerdown',()=>sfx.init(),{capture:true});
 addEventListener('keydown',()=>sfx.init(),{capture:true});
 
-/* ============ MEDIA (own mp4 files: sound + clip, no YouTube, no ads) ============ */
-const AU=document.createElement('video'); AU.id='vid'; AU.preload='auto'; AU.playsInline=true; AU.setAttribute('playsinline',''); AU.setAttribute('webkit-playsinline','');
-AU.disablePictureInPicture=true; $('#yt').replaceWith(AU);
+/* ============ MEDIA (own files, no YouTube, no ads) ============ */
+// sound: small m4a. clip: the mp4, loaded & decoded only while the clip window is open (saves phone GPU memory)
+const AU=new Audio(); AU.preload='auto'; AU.setAttribute('playsinline','');
+const VID=document.createElement('video'); VID.id='vid'; VID.muted=true; VID.defaultMuted=true; VID.playsInline=true; VID.preload='auto';
+VID.setAttribute('playsinline',''); VID.setAttribute('webkit-playsinline',''); VID.setAttribute('muted',''); VID.disablePictureInPicture=true; $('#yt').replaceWith(VID);
 let auUnlocked=false, auFails=0;
 const AP={
-  cueVideoById({videoId}){ const src=`media/${videoId}.mp4`; if(!AU.src.endsWith(src)){ AU.src=src; AU.load(); }
+  cueVideoById({videoId}){ const src=`audio/${videoId}.m4a`; if(!AU.src.endsWith(src)){ AU.src=src; AU.load(); }
     // iOS: a media element may only start later if it was started once inside a tap
     if(!auUnlocked){ AU.muted=true; const p=AU.play(); if(p) p.then(()=>{ if(S.state!=='playing') AU.pause(); AU.muted=false; auUnlocked=true; }).catch(()=>{ AU.muted=false; }); } },
   playVideo(){ AU.muted=false; const p=AU.play(); if(p) p.catch(()=>{}); },
@@ -889,7 +901,16 @@ AU.addEventListener('error',()=>{ if(S.cur<0||!AU.src) return; const t=TRACKS[S.
   toast(T('embedErr').replace('{c}','media').replace('{u}',`https://www.youtube.com/watch?v=${t.id}`),5000);
   if(++auFails<3) setTimeout(()=>{ if(!S.busy) next(true); },2600); });
 S.player=AP; S.ready=true;
-function clipSync(){}
+function clipSync(){
+  if(!S.clip||S.cur<0){ if(VID.getAttribute('src')){ VID.pause(); VID.removeAttribute('src'); VID.load(); } return; }
+  const src=`media/${TRACKS[S.cur].id}.mp4`;
+  if(!VID.src.endsWith(src)){ VID.src=src; VID.currentTime=AU.currentTime; }
+  else if(VID.readyState>0&&Math.abs(VID.currentTime-AU.currentTime)>.35) VID.currentTime=AU.currentTime;
+  VID.playbackRate=AU.playbackRate;
+  if(S.state==='playing'&&!AU.paused){ const p=VID.play(); if(p) p.catch(()=>{}); } else VID.pause();
+}
+VID.addEventListener('loadedmetadata',clipSync);
+setInterval(()=>{ if(S.clip) clipSync(); },1000);
 
 /* ============ TRANSPORT ============ */
 const rpmVel=()=> S.rpm===45 ? 270 : 200; // deg/s
@@ -1148,7 +1169,9 @@ function applyLang(l){
 }
 $('#lang').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&b.dataset.l!==LANG){ sfx.click(); applyLang(b.dataset.l); } });
 /* about */
-function setAbout(on){ $('#about').classList.toggle('on',on); }
+let abT; function setAbout(on){ const a=$('#about'); clearTimeout(abT);
+  if(on){ a.classList.remove('gone'); void a.offsetWidth; a.classList.add('on'); }
+  else { a.classList.remove('on'); abT=setTimeout(()=>a.classList.add('gone'),480); } }
 $('#infoBtn').onclick=()=>setAbout(true); $('#wm').onclick=()=>setAbout(true); $('#silh').onclick=()=>setAbout(true);
 $('#abX').onclick=()=>setAbout(false); $('#about').addEventListener('click',e=>{ if(e.target.id==='about') setAbout(false); });
 addEventListener('keydown',e=>{ if(e.key==='Escape') setAbout(false); });

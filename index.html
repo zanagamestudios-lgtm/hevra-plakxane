@@ -867,33 +867,54 @@ const sfx=(()=>{
 addEventListener('pointerdown',()=>sfx.init(),{capture:true});
 addEventListener('keydown',()=>sfx.init(),{capture:true});
 
-/* ============ YOUTUBE ============ */
-window.onYouTubeIframeAPIReady = () => {
-  const pv={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1};
-  if(location.protocol.startsWith('http')) pv.origin=location.origin;
-  S.player=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',width:400,height:225,playerVars:pv,
-    events:{
-      onReady:()=>{ S.ready=true; S.player.setVolume(S.vol); },
-      onStateChange:e=>onYT(e.data),
-      onError:e=>onYTErr(e.data),
-    }});
+/* ============ AUDIO (own files: no YouTube ads) ============ */
+const AU=new Audio(); AU.preload='auto'; AU.setAttribute('playsinline',''); AU.crossOrigin='anonymous';
+let auUnlocked=false, auFails=0;
+const AP={
+  cueVideoById({videoId}){ const src=`audio/${videoId}.m4a`; if(!AU.src.endsWith(src)){ AU.src=src; AU.load(); }
+    // iOS: an audio element may only start later if it was started once inside a tap
+    if(!auUnlocked){ AU.muted=true; const p=AU.play(); if(p) p.then(()=>{ if(S.state!=='playing') AU.pause(); AU.muted=false; auUnlocked=true; }).catch(()=>{ AU.muted=false; }); } },
+  playVideo(){ AU.muted=false; const p=AU.play(); if(p) p.catch(()=>{}); },
+  pauseVideo(){ AU.pause(); },
+  seekTo(t){ try{ AU.currentTime=t; }catch(_){} },
+  getCurrentTime(){ return AU.currentTime; },
+  getDuration(){ return isFinite(AU.duration)?AU.duration:0; },
+  setVolume(v){ AU.volume=clamp(v/100,0,1); },
+  setPlaybackRate(r){ AU.preservesPitch=false; AU.mozPreservesPitch=false; AU.webkitPreservesPitch=false; AU.playbackRate=r; },
 };
-(()=>{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>toast(T('ytFail'));document.head.appendChild(s)})();
+AU.addEventListener('loadedmetadata',()=>{ const d=AP.getDuration(); if(d>0&&S.cur>=0){ S.dur=d; $('#tDur').textContent=fmt(d); } });
+AU.addEventListener('playing',()=>{ auFails=0; });
+AU.addEventListener('ended',()=>{ if(S.state==='playing'&&!S.busy) next(true); });
+AU.addEventListener('error',()=>{ if(S.cur<0||!AU.src) return; const t=TRACKS[S.cur];
+  toast(T('embedErr').replace('{c}','audio').replace('{u}',`https://www.youtube.com/watch?v=${t.id}`),5000);
+  if(++auFails<3) setTimeout(()=>{ if(!S.busy) next(true); },2600); });
+S.player=AP; S.ready=true;
 
-function onYT(st){
-  if(st===YT.PlayerState.PLAYING){ const d=S.player.getDuration(); if(d>0) S.dur=d; $('#tDur').textContent=fmt(S.dur); }
-  if(st===YT.PlayerState.ENDED && S.state==='playing' && !S.busy){ next(true); }
-  // keep visuals in sync if playback is toggled from the clip window
-  if(!S.busy && S.cur>=0){
-    if(st===YT.PlayerState.PAUSED && S.state==='playing' && S.clip) pause(true);
-    if(st===YT.PlayerState.PLAYING && S.state==='paused' && S.clip) resume(true);
-  }
+/* ============ YOUTUBE (only the optional, muted clip window) ============ */
+window.onYouTubeIframeAPIReady = () => {
+  const pv={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,mute:1};
+  if(location.protocol.startsWith('http')) pv.origin=location.origin;
+  S.yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',width:400,height:225,playerVars:pv,
+    events:{ onReady:()=>{ S.ytReady=true; S.yt.mute(); clipSync(); } }});
+};
+let ytLoading=false;
+function loadYTApi(){ if(ytLoading) return; ytLoading=true;
+  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>toast(T('ytFail'));document.head.appendChild(s); }
+// the clip is a silent picture that follows our own audio
+function clipSync(){
+  if(!S.clip||S.cur<0) { if(S.ytReady) try{ S.yt.pauseVideo(); }catch(_){} return; }
+  if(!S.ytReady){ loadYTApi(); return; }
+  const id=TRACKS[S.cur].id, y=S.yt;
+  try{
+    y.mute();
+    const vid=(y.getVideoData&&y.getVideoData().video_id)||'';
+    if(vid!==id) y.loadVideoById({videoId:id,startSeconds:AU.currentTime});
+    else if(Math.abs((y.getCurrentTime()||0)-AU.currentTime)>1.2) y.seekTo(AU.currentTime,true);
+    y.setPlaybackRate(AU.playbackRate);
+    if(S.state==='playing') y.playVideo(); else y.pauseVideo();
+  }catch(_){}
 }
-function onYTErr(code){
-  const t=TRACKS[S.cur]; const url=t?`https://www.youtube.com/watch?v=${t.id}`:'#';
-  toast(T('embedErr').replace('{c}',code).replace('{u}',url),5000);
-  setTimeout(()=>{ if(!S.busy) next(true); },2600);
-}
+setInterval(()=>{ if(S.clip) clipSync(); },2500);
 
 /* ============ TRANSPORT ============ */
 const rpmVel=()=> S.rpm===45 ? 270 : 200; // deg/s
@@ -915,7 +936,7 @@ async function loadTrack(i){
   S.busy=true; S.pending=null; hideHint();
   const prev=S.cur; S.state='loading'; setStatus();
   try{
-    // load the new song into YouTube right away (its iframe work causes a short hitch: do it at the tap, not mid-animation)
+    // start loading the song file right at the tap (also unlocks audio on iOS)
     S.cued=null; if(S.player&&S.ready){ try{ S.player.cueVideoById({videoId:TRACKS[i].id}); S.cued=TRACKS[i].id; }catch(_){} }
     sfx.crackle(false);
     // 1) lift arm, return to rest, brake platter
@@ -950,7 +971,7 @@ async function loadTrack(i){
     sfx.needle();
     S.player.setPlaybackRate(S.rpm===45?1.25:1);
     S.player.playVideo();
-    S.state='playing'; setStatus(); sfx.crackle(true);
+    S.state='playing'; setStatus(); sfx.crackle(true); clipSync();
     setTimeout(()=>idle().then(()=>{ recordURL(TRACKS[(i+1)%TRACKS.length]); if(i>0) recordURL(TRACKS[i-1]); }),2500);
   } finally {
     S.busy=false;
@@ -1007,7 +1028,7 @@ function flyOut(i){
 async function pause(fromYT){
   if(S.state!=='playing'||S.busy) return;
   S.state='paused'; setStatus();
-  if(!fromYT) S.player.pauseVideo();
+  if(!fromYT) S.player.pauseVideo(); clipSync();
   sfx.crackle(false); S.liftTarget=1; sfx.lift(); setSpinning(false);
 }
 async function resume(fromYT){
@@ -1020,13 +1041,13 @@ async function resume(fromYT){
     if(Math.abs(S.arm-armForTime())>1){ S.armTarget=armForTime(); await until(()=>Math.abs(S.arm-S.armTarget)<.4); }
     S.liftTarget=0; await until(()=>S.lift<.06); sfx.needle();
     if(!fromYT) S.player.playVideo();
-    S.state='playing'; setStatus(); sfx.crackle(true);
+    S.state='playing'; setStatus(); sfx.crackle(true); clipSync();
   } finally { S.busy=false; if(S.pending!==null){const p=S.pending;S.pending=null;loadTrack(p);} }
 }
 function toggle(){ if(S.state==='playing') pause(); else if(S.state==='paused') resume(); else if(S.state==='idle') loadTrack(S.focus); }
 function next(auto){ let n; if(S.shuffle){ do{ n=Math.floor(Math.random()*TRACKS.length) }while(TRACKS.length>1&&n===S.cur) } else n=(S.cur<0?S.focus:S.cur+1); loadTrack(n); }
 function prev(){ if(S.state==='playing' && S.time>4){ seek(0); return; } loadTrack(S.cur<0?S.focus:S.cur-1); }
-function seek(t){ if(!S.player||S.cur<0) return; t=clamp(t,0,S.dur||0); S.player.seekTo(t,true); S.time=t; }
+function seek(t){ if(!S.player||S.cur<0) return; t=clamp(t,0,S.dur||0); S.player.seekTo(t,true); S.time=t; clipSync(); }
 function armForTime(){ const p=S.dur>0?clamp(S.time/S.dur,0,1):0; return A_START+(A_END-A_START)*p; }
 
 /* ============ NOW PLAYING UI ============ */
@@ -1118,7 +1139,7 @@ knob.addEventListener('wheel',e=>{ e.preventDefault(); setVol(S.vol-Math.sign(e.
 $('#playBtn').onclick=toggle; $('#nextBtn').onclick=()=>next(); $('#prevBtn').onclick=prev;
 $('#shufBtn').onclick=e=>{ S.shuffle=!S.shuffle; e.currentTarget.classList.toggle('on',S.shuffle); toast(T(S.shuffle?'shufOn':'shufOff'),1400); };
 $('#crkBtn').onclick=e=>{ S.crackle=!S.crackle; e.currentTarget.classList.toggle('on',S.crackle); sfx.crackle(S.state==='playing'); };
-function setClip(on){ S.clip=on; $('#side').classList.toggle('clip-on',on); $('#clipBtn').classList.toggle('on',on); }
+function setClip(on){ S.clip=on; $('#side').classList.toggle('clip-on',on); $('#clipBtn').classList.toggle('on',on); clipSync(); }
 $('#clipBtn').onclick=()=>setClip(!S.clip);
 
 /* keyboard */

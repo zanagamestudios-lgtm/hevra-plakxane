@@ -394,7 +394,10 @@ a{color:inherit;text-decoration:none}
 .low .grain,.low .beam{display:none}
 .low.ready .word i,.low .ready .word i{animation:wmIn 1.3s cubic-bezier(.2,.8,.2,1) .15s forwards}
 .low .crate{perspective:none}
-.low .s-cover{transition:none;box-shadow:0 12px 24px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08)}
+.low .s-cover{transition:none;box-shadow:-3px 3px 0 #231a14,-6px 6px 0 #120d0a,-7px 7px 0 rgba(255,255,255,.07),-10px 22px 26px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.1)}
+.low .sleeve.focus .s-inner{animation:peek 5.5s ease-in-out 2.5s infinite}
+.low .sleeve.focus .s-cover::after{background:linear-gradient(transparent,rgba(0,0,0,.82)),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.14) 50%,transparent 60%) 0 0/250% 100%}
+@keyframes peek{0%,80%,100%{transform:none}86%{transform:translateY(-16px) rotate(-1.5deg)}92%{transform:translateY(-3px)}}
 .low .about{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(6,5,4,.9)}
 .low .now{box-shadow:0 14px 30px rgba(0,0,0,.35)}
 </style>
@@ -797,10 +800,11 @@ function ensureLabel(i){const l=sleeves[i]&&sleeves[i].querySelector('.s-disc .l
 function layoutCrate(){
   sleeves.forEach((el,i)=>{
     const d=i-S.focus; let t,z,o=1,b=1;
-    if(LOW){ // flat 2D stack on phones: no 3D layers
-      if(d===0){ t='translate(0,0)'; z=100; }
-      else if(d>0){ const dd=Math.min(d,5); t=`translate(0,${-dd*16}px) scale(${1-dd*.045})`; z=100-d; o=d>4?0:1; b=Math.max(.35,1-d*.14); }
-      else { const dd=-d; t=`translate(0,${dd*6+150}px) scaleY(.22)`; z=110-dd; o=dd>2?0:1; b=.45; }
+    if(LOW){ // isometric-looking stack built from cheap 2D transforms (no 3D layers on phones)
+      const K='skewY(-6deg)';
+      if(d===0){ t=`translate(0,0) ${K}`; z=100; }
+      else if(d>0){ const dd=Math.min(d,5); t=`translate(${dd*26}px,${-dd*22}px) ${K} scale(${1-dd*.035})`; z=100-d; o=d>4?0:1; b=Math.max(.35,1-d*.14); }
+      else { const dd=-d; t=`translate(${-dd*10}px,${dd*6+150}px) ${K} scaleY(.22)`; z=110-dd; o=dd>2?0:1; b=.45; }
     }
     else if(d===0){ t='translate3d(0,0,0)'; z=100; }
     else if(d>0){ const dd=Math.min(d,7); t=`translate3d(0,${-dd*13}px,${-dd*52}px)`; z=100-d; o=d>6?0:1; b=Math.max(.3,1-d*.12); }

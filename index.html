@@ -10,7 +10,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://i.ytimg.com">
-<link rel="preconnect" href="https://www.youtube-nocookie.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 @property --acc { syntax: '<color>'; inherits: true; initial-value: #e0412f; }
@@ -344,7 +343,7 @@ a{color:inherit;text-decoration:none}
 /* video window */
 .clip{position:absolute;left:50%;top:10px;width:400px;height:225px;margin-left:-200px;border-radius:14px;overflow:hidden;z-index:-1;opacity:0;pointer-events:none;visibility:hidden;
   transform:translateY(20px) scale(.94);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);background:#000;box-shadow:0 30px 60px rgba(0,0,0,.6)}
-.clip iframe{width:100%;height:100%;border:0;display:block}
+.clip video{width:100%;height:100%;border:0;display:block;background:#000;object-fit:cover}
 .clip-on .clip{opacity:1;z-index:400;pointer-events:auto;transform:none;visibility:visible}
 .clip-on .crate{opacity:.08;filter:blur(4px)}
 .portrait .clip{width:640px;height:360px;margin-left:-320px;top:340px}
@@ -592,9 +591,9 @@ const I18N={
   keys:'<kbd>Space</kbd> lê bide/rawestîne · <kbd>←</kbd><kbd>→</kbd> stran · <kbd>↑</kbd><kbd>↓</kbd> sindoq · <kbd>Enter</kbd> plakê danîne · <kbd>V</kbd> klîp · derziyê bikişîne = bibe cihekî din',
   keysFull:'<kbd>Space</kbd> lê bide/rawestîne &nbsp; <kbd>←</kbd><kbd>→</kbd> stran &nbsp; <kbd>↑</kbd><kbd>↓</kbd> sindoq &nbsp; <kbd>Enter</kbd> plakê danîne &nbsp; <kbd>V</kbd> klîp',
   abTag:'Koma muzîkê ya Kurdî',bio:'Hevra komeke muzîkê ye ku bi stranên şoreşgerî û gelêrî yên Kurdî dengê welat, berxwedan û hêviyê digihîne nifşên nû. Li vir hemû stranên wan li ser plakxaneyeke kevneşopî ne: plakekê hilbijêre, deyne ser platinê, bila derzî dakeve.',
-  adNote:'Stran ji YouTubeê bi awayê <b>youtube-nocookie</b> (taybetiya parastî) tên lêdan, bê klîpên pêşniyarkirî. Reklamên ku xwediyê kanalê vekirine ji hêla YouTubeê ve tên kontrolkirin; ji bo bi tevahî bê reklam be, divê di YouTube Studioyê de pereyîkirin (monetization) were girtin.',
+  adNote:'Stran û klîp rasterast ji vê malperê tên lêdan: <b>bê reklam</b>. Ji bo piştgiriyê kanala YouTubeê ya Hevra bişopîne.',
   rpm45:'45 dor — leza 1.25×',rpm33:'33⅓ dor — leza normal',shufOn:'Lêdana tevlihev vekirî ye',shufOff:'Lêdana li dû hev',
-  ytFail:'YouTube bar nebû. Girêdana înternetê an jî astengkerê kontrol bike.',embedErr:'Ev tomar nayê lêdan ({c}). <a href="{u}" target="_blank" rel="noopener">Li YouTubeê veke</a> — derbasî ya din dibe…'},
+  ytFail:'YouTube bar nebû. Girêdana înternetê an jî astengkerê kontrol bike.',embedErr:'Ev tomar nayê lêdan. <a href="{u}" target="_blank" rel="noopener">Li YouTubeê veke</a> — derbasî ya din dibe…'},
  tr:{songs:'şarkı',clip:'Klip',clipT:'Klibi göster (V)',about:'Hevra hakkında',cueT:'Kolu kaldır / indir',volT:'Ses (sürükle / tekerlek)',vol:'SES',
   upT:'Önceki plak (↑)',dnT:'Sonraki plak (↓)',put:'PLAĞI TAK',pick:'Bir plak seç',pickSub:'Kasadan bir plağa tıkla, iğne düşsün.',
   prevT:'Önceki (←)',playT:'Çal / Duraklat (Space)',nextT:'Sonraki (→)',shufT:'Karışık çal',crkT:'Plak cızırtısı',openYT:"YouTube'da aç",
@@ -602,9 +601,9 @@ const I18N={
   keys:'<kbd>Space</kbd> çal/duraklat · <kbd>←</kbd><kbd>→</kbd> şarkı · <kbd>↑</kbd><kbd>↓</kbd> kasa · <kbd>Enter</kbd> plağı tak · <kbd>V</kbd> klip · iğneyi sürükle = sar',
   keysFull:'<kbd>Space</kbd> çal/duraklat &nbsp; <kbd>←</kbd><kbd>→</kbd> şarkı &nbsp; <kbd>↑</kbd><kbd>↓</kbd> kasa &nbsp; <kbd>Enter</kbd> plağı tak &nbsp; <kbd>V</kbd> klip',
   abTag:'Kürt müzik grubu',bio:'Hevra, devrimci ve halk şarkılarıyla memleketin, direnişin ve umudun sesini yeni kuşaklara taşıyan bir Kürt müzik grubu. Burada tüm şarkıları klasik bir plakçalarda: bir plak seç, pikaba koy, iğne düşsün.',
-  adNote:"Şarkılar YouTube'dan <b>youtube-nocookie</b> (gizlilik korumalı) modda, önerilen video olmadan çalınır. Kanal sahibinin açtığı reklamları YouTube kontrol eder; tamamen reklamsız olması için YouTube Studio'da para kazanma (monetization) kapatılmalıdır.",
+  adNote:"Şarkılar ve klipler doğrudan bu siteden çalınır: <b>reklamsız</b>. Destek için Hevra'nın YouTube kanalını takip et.",
   rpm45:'45 devir — 1.25× hız',rpm33:'33⅓ devir — normal hız',shufOn:'Karışık çalma açık',shufOff:'Sıralı çalma',
-  ytFail:'YouTube yüklenemedi. İnternet bağlantını ya da engelleyici ayarlarını kontrol et.',embedErr:'Bu kayıt gömülü çalınamıyor ({c}). <a href="{u}" target="_blank" rel="noopener">YouTube\'da aç</a> — sıradakine geçiliyor…'},
+  ytFail:'YouTube yüklenemedi. İnternet bağlantını ya da engelleyici ayarlarını kontrol et.',embedErr:'Bu kayıt çalınamıyor. <a href="{u}" target="_blank" rel="noopener">YouTube\'da aç</a> — sıradakine geçiliyor…'},
 };
 let LANG='ku'; try{ if(localStorage.hevraLang in I18N) LANG=localStorage.hevraLang; }catch(_){}
 const T=k=>I18N[LANG][k]??k;
@@ -867,12 +866,13 @@ const sfx=(()=>{
 addEventListener('pointerdown',()=>sfx.init(),{capture:true});
 addEventListener('keydown',()=>sfx.init(),{capture:true});
 
-/* ============ AUDIO (own files: no YouTube ads) ============ */
-const AU=new Audio(); AU.preload='auto'; AU.setAttribute('playsinline',''); AU.crossOrigin='anonymous';
+/* ============ MEDIA (own mp4 files: sound + clip, no YouTube, no ads) ============ */
+const AU=document.createElement('video'); AU.id='vid'; AU.preload='auto'; AU.playsInline=true; AU.setAttribute('playsinline',''); AU.setAttribute('webkit-playsinline','');
+AU.disablePictureInPicture=true; $('#yt').replaceWith(AU);
 let auUnlocked=false, auFails=0;
 const AP={
-  cueVideoById({videoId}){ const src=`audio/${videoId}.m4a`; if(!AU.src.endsWith(src)){ AU.src=src; AU.load(); }
-    // iOS: an audio element may only start later if it was started once inside a tap
+  cueVideoById({videoId}){ const src=`media/${videoId}.mp4`; if(!AU.src.endsWith(src)){ AU.src=src; AU.load(); }
+    // iOS: a media element may only start later if it was started once inside a tap
     if(!auUnlocked){ AU.muted=true; const p=AU.play(); if(p) p.then(()=>{ if(S.state!=='playing') AU.pause(); AU.muted=false; auUnlocked=true; }).catch(()=>{ AU.muted=false; }); } },
   playVideo(){ AU.muted=false; const p=AU.play(); if(p) p.catch(()=>{}); },
   pauseVideo(){ AU.pause(); },
@@ -886,35 +886,10 @@ AU.addEventListener('loadedmetadata',()=>{ const d=AP.getDuration(); if(d>0&&S.c
 AU.addEventListener('playing',()=>{ auFails=0; });
 AU.addEventListener('ended',()=>{ if(S.state==='playing'&&!S.busy) next(true); });
 AU.addEventListener('error',()=>{ if(S.cur<0||!AU.src) return; const t=TRACKS[S.cur];
-  toast(T('embedErr').replace('{c}','audio').replace('{u}',`https://www.youtube.com/watch?v=${t.id}`),5000);
+  toast(T('embedErr').replace('{c}','media').replace('{u}',`https://www.youtube.com/watch?v=${t.id}`),5000);
   if(++auFails<3) setTimeout(()=>{ if(!S.busy) next(true); },2600); });
 S.player=AP; S.ready=true;
-
-/* ============ YOUTUBE (only the optional, muted clip window) ============ */
-window.onYouTubeIframeAPIReady = () => {
-  const pv={autoplay:0,controls:0,disablekb:1,fs:0,iv_load_policy:3,modestbranding:1,playsinline:1,rel:0,enablejsapi:1,mute:1};
-  if(location.protocol.startsWith('http')) pv.origin=location.origin;
-  S.yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',width:400,height:225,playerVars:pv,
-    events:{ onReady:()=>{ S.ytReady=true; S.yt.mute(); clipSync(); } }});
-};
-let ytLoading=false;
-function loadYTApi(){ if(ytLoading) return; ytLoading=true;
-  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>toast(T('ytFail'));document.head.appendChild(s); }
-// the clip is a silent picture that follows our own audio
-function clipSync(){
-  if(!S.clip||S.cur<0) { if(S.ytReady) try{ S.yt.pauseVideo(); }catch(_){} return; }
-  if(!S.ytReady){ loadYTApi(); return; }
-  const id=TRACKS[S.cur].id, y=S.yt;
-  try{
-    y.mute();
-    const vid=(y.getVideoData&&y.getVideoData().video_id)||'';
-    if(vid!==id) y.loadVideoById({videoId:id,startSeconds:AU.currentTime});
-    else if(Math.abs((y.getCurrentTime()||0)-AU.currentTime)>1.2) y.seekTo(AU.currentTime,true);
-    y.setPlaybackRate(AU.playbackRate);
-    if(S.state==='playing') y.playVideo(); else y.pauseVideo();
-  }catch(_){}
-}
-setInterval(()=>{ if(S.clip) clipSync(); },2500);
+function clipSync(){}
 
 /* ============ TRANSPORT ============ */
 const rpmVel=()=> S.rpm===45 ? 270 : 200; // deg/s
